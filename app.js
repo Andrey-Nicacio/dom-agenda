@@ -60,7 +60,7 @@ function colorFor(id){let h=0;for(const c of String(id))h=(h*31+c.charCodeAt(0))
 function cfg(){return S.config||DEFAULT_CONFIG;}
 function fnName(id){const f=cfg().functions.find(x=>x.id===id);return f?f.name:id;}
 function memberName(id){const m=S.members[id];return (m&&m.name)||"Sem nome";}
-function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,2600);}
+function toast(msg,ms){const t=document.getElementById("toast");t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,ms||2600);}
 
 /* occurrences (services + one-off events) between two dates inclusive */
 function occurrences(from,to){
@@ -178,11 +178,19 @@ function renderSoon(){
  render();
 }
 main.addEventListener("focusout",()=>setTimeout(()=>{if(pendingRender&&!(document.activeElement&&main.contains(document.activeElement)&&/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)))renderSoon();},50));
+/* ---------- app instalável (PWA) ---------- */
+let installEvt=null;
+const isStandalone=()=>window.matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+function canInstall(){return !isStandalone()&&(!!installEvt||isIOS());}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;if(S.session)render();});
+window.addEventListener("appinstalled",()=>{installEvt=null;if(S.session)render();toast("App instalado! Procure o ícone DOM Agenda na tela inicial.");});
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 function topbar(){
  const m=me();const name=(m&&m.name)||S.myName||"Visitante";
  const title=(NAV.find(n=>n.id===S.view)||NAV[0]).label;
  const av=S.myAvatar?`<img src="${esc(S.myAvatar)}" alt="">`:`<span class="av" style="background:${colorFor(S.uid||"x")};width:40px;height:40px">${esc(initials(name))}</span>`;
- return `<div class="top"><div class="row" style="gap:12px;min-width:0"><img class="top-logo" src="logo-dom-agenda.png" alt="DOM Agenda" width="600" height="227"><h2>${S.view==="inicio"?"":esc(title)}</h2></div><div class="who">${av}<div><b>${esc(name)}</b><small>${S.isOwner?"Coordenador":(m?"Membro":"Novo por aqui")}</small></div><button class="btn ghost" data-act="logout" style="padding:8px 12px">Sair</button></div></div>`;
+ return `<div class="top"><div class="row" style="gap:12px;min-width:0"><img class="top-logo" src="logo-dom-agenda.png" alt="DOM Agenda" width="600" height="227"><h2>${S.view==="inicio"?"":esc(title)}</h2></div><div class="who">${av}<div><b>${esc(name)}</b><small>${S.isOwner?"Coordenador":(m?"Membro":"Novo por aqui")}</small></div>${canInstall()?`<button class="btn ghost" data-act="install" style="padding:8px 12px">Instalar app</button>`:""}<button class="btn ghost" data-act="logout" style="padding:8px 12px">Sair</button></div></div>`;
 }
 function statusBanner(){
  if(S.dbState==="loading")return `<div class="card empty">Carregando dados do ministério…</div>`;
@@ -499,6 +507,11 @@ document.addEventListener("click",async ev=>{
  const b=ev.target.closest("[data-act]");if(!b||b.tagName==="SELECT")return;
  const a=b.dataset.act;
  if(a==="nav"){S.view=b.dataset.id;S.selDay=null;try{localStorage.setItem("dom.view",S.view);}catch(e){}render();window.scrollTo(0,0);return;}
+ if(a==="install"){
+  if(installEvt){installEvt.prompt();const r=await installEvt.userChoice.catch(()=>null);installEvt=null;render();if(r&&r.outcome==="accepted")toast("Instalando…");return;}
+  if(isIOS()){toast("No iPhone: toque em Compartilhar (quadrado com seta) e depois em \"Adicionar à Tela de Início\".",7000);return;}
+  return;
+ }
  if(a==="logout"){await S.sb.auth.signOut();return;}
  if(a==="claim"){try{await q(S.sb.rpc("claim_first_coordinator"));await loadAll();render();toast("Agora você é o coordenador");}catch(e){}return;}
  if(a==="week"){S.weekStart=addDays(S.weekStart,Number(b.dataset.d));render();return;}
