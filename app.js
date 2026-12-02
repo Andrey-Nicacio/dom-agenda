@@ -12,6 +12,7 @@ const I={
  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7"/></svg>',
  left:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>',
  right:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>',
+ dl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
  spark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/></svg>'
 };
 const NAV=[
@@ -297,6 +298,97 @@ function vAgenda(){
   </div>${panel}</div>`;
 }
 
+/* ---------- export escala as PNG (branded image to share on WhatsApp/Instagram) ---------- */
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+function fitText(c,t,max){t=String(t);if(c.measureText(t).width<=max)return t;while(t.length>1&&c.measureText(t+"…").width>max)t=t.slice(0,-1);return t.trimEnd()+"…";}
+function loadImg(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src;});}
+function spacing(c,v){if("letterSpacing" in c)c.letterSpacing=v;}
+async function exportPng(month){
+ const mk=monthKey(month);const e=visibleEscala(mk);if(!e)return;
+ const fns=cfg().functions;const occ=occurrences(firstOfMonth(month),lastOfMonth(month));
+ const DF='"Outfit", system-ui, sans-serif',BF='"Plus Jakarta Sans", system-ui, sans-serif';
+ try{await Promise.all(['800 60px Outfit','700 20px Outfit','600 14px Outfit','400 14px "Plus Jakarta Sans"','600 14px "Plus Jakarta Sans"','700 14px "Plus Jakarta Sans"'].map(f=>document.fonts.load(f)));}catch(x){}
+ const [logo,minLogo]=await Promise.all([loadImg("logo-dom-agenda.png"),loadImg("logo-ministerio.png")]);
+ const NAVY="#0f1d3d",MUTED="#5b6a8c",LINE="#dce5f5",ACC="#1663f0";
+ const W=1080,P=48,G=22,COLS=occ.length>1?2:1,CW=(W-P*2-G*(COLS-1))/COLS;
+ const ROW=42,CH=112+Math.max(1,fns.length)*ROW+14;
+ const HEAD=250,rows=Math.max(1,Math.ceil(occ.length/COLS)),FOOT=150;
+ const H=HEAD+40+rows*CH+(rows-1)*G+48+FOOT;
+ const sc=2,cv=document.createElement("canvas");cv.width=W*sc;cv.height=H*sc;
+ const c=cv.getContext("2d");c.scale(sc,sc);c.textBaseline="alphabetic";
+ // background
+ c.fillStyle="#eef3fc";c.fillRect(0,0,W,H);
+ // header: brand gradient with soft circles
+ let g=c.createLinearGradient(0,0,W,HEAD);g.addColorStop(0,"#0b3fb4");g.addColorStop(1,"#1b6cff");
+ c.fillStyle=g;c.fillRect(0,0,W,HEAD);
+ c.save();c.globalAlpha=.10;c.fillStyle="#fff";
+ c.beginPath();c.arc(W-90,-40,220,0,Math.PI*2);c.fill();
+ c.beginPath();c.arc(W-330,HEAD+60,140,0,Math.PI*2);c.fill();
+ c.globalAlpha=.06;c.beginPath();c.arc(120,HEAD+20,180,0,Math.PI*2);c.fill();c.restore();
+ // header text
+ c.fillStyle="rgba(255,255,255,.78)";c.font=`700 15px ${BF}`;spacing(c,"4px");c.fillText("ESCALA · MINISTÉRIO DE MÍDIA",P,82);spacing(c,"0px");
+ const mName=MONTHS[month.getMonth()];const mCap=mName[0].toUpperCase()+mName.slice(1);
+ c.fillStyle="#fff";c.font=`800 72px ${DF}`;c.fillText(mCap,P,158);
+ const mw=c.measureText(mCap).width;c.fillStyle="rgba(255,255,255,.55)";c.font=`600 72px ${DF}`;c.fillText(" "+month.getFullYear(),P+mw,158);
+ c.fillStyle="rgba(255,255,255,.85)";c.font=`500 17px ${BF}`;
+ c.fillText(`${occ.length} ${occ.length===1?"culto":"cultos"} · ${fns.length} ${fns.length===1?"função":"funções"}`,P,200);
+ if(!e.published){c.font=`700 13px ${BF}`;spacing(c,"2px");const t="RASCUNHO",tw=c.measureText(t).width+24;const x0=P+c.measureText(`${occ.length} cultos · ${fns.length} funções`).width+40;
+  c.fillStyle="#fff1d9";rr(c,x0,180,tw,28,14);c.fill();c.fillStyle="#c77700";c.fillText(t,x0+12,199);spacing(c,"0px");}
+ // logo on a white pill
+ if(logo){const lw=220,lh=lw*logo.height/logo.width,bx=W-P-lw-36,by=(HEAD-lh-32)/2;
+  c.save();c.shadowColor="rgba(5,25,80,.25)";c.shadowBlur=30;c.shadowOffsetY=10;c.fillStyle="#fff";rr(c,bx,by,lw+36,lh+32,22);c.fill();c.restore();
+  c.drawImage(logo,bx+18,by+16,lw,lh);}
+ // cards
+ occ.forEach((o,i)=>{
+  const col=i%COLS,row=Math.floor(i/COLS),x=P+col*(CW+G),y=HEAD+40+row*(CH+G);
+  const as=(e.assignments||{})[o.key]||{};
+  c.save();c.shadowColor="rgba(16,40,100,.10)";c.shadowBlur=24;c.shadowOffsetY=6;c.fillStyle="#fff";rr(c,x,y,CW,CH,20);c.fill();c.restore();
+  // date badge
+  const bx=x+22,by=y+22,bs=68;g=c.createLinearGradient(bx,by,bx+bs,by+bs);g.addColorStop(0,"#1663f0");g.addColorStop(1,"#29a3ff");
+  c.fillStyle=g;rr(c,bx,by,bs,bs,16);c.fill();
+  c.textAlign="center";c.fillStyle="#fff";c.font=`800 30px ${DF}`;c.fillText(pad(o.d.getDate()),bx+bs/2,by+38);
+  c.font=`700 11px ${BF}`;spacing(c,"1.5px");c.fillStyle="rgba(255,255,255,.88)";c.fillText(WDS[o.d.getDay()],bx+bs/2+1,by+56);spacing(c,"0px");c.textAlign="left";
+  // title
+  const tx=bx+bs+18,tmax=x+CW-22-tx;
+  c.fillStyle=NAVY;c.font=`700 21px ${DF}`;let title=o.name;
+  if(o.oneoff){c.font=`700 11px ${BF}`;spacing(c,"1px");const pw=c.measureText("ESPECIAL").width+16;c.fillStyle="#eee7ff";rr(c,tx,by+2,pw,20,10);c.fill();c.fillStyle="#7b4fe0";c.fillText("ESPECIAL",tx+8,by+16);spacing(c,"0px");}
+  c.fillStyle=NAVY;c.font=`700 21px ${DF}`;c.fillText(fitText(c,title,tmax),tx,by+(o.oneoff?46:34));
+  c.fillStyle=MUTED;c.font=`500 14px ${BF}`;
+  c.fillText(fitText(c,`${pad(o.d.getDate())}/${pad(o.d.getMonth()+1)} · ${o.time||""}${o.place?" · "+o.place:""}`,tmax),tx,by+(o.oneoff?68:58));
+  // function rows
+  let ry=y+112;
+  fns.forEach((f,fi)=>{
+   c.strokeStyle=LINE;c.lineWidth=1;c.beginPath();c.moveTo(x+22,ry+.5);c.lineTo(x+CW-22,ry+.5);c.stroke();
+   const cy=ry+ROW/2;
+   c.fillStyle=MUTED;c.font=`700 11px ${BF}`;spacing(c,"1.2px");c.fillText(fitText(c,f.name.toUpperCase(),118),x+22,cy+4);spacing(c,"0px");
+   const ids=(as[f.id]||[]).filter(Boolean);let nx=x+152;
+   if(!ids.length){c.font=`700 12px ${BF}`;const tw=c.measureText("A definir").width+20;c.fillStyle="#fff1d9";rr(c,nx,cy-12,tw,24,8);c.fill();c.fillStyle="#c77700";c.fillText("A definir",nx+10,cy+4);}
+   else{
+    ids.slice(0,3).forEach((id,k)=>{const ax=nx+12+k*16;c.fillStyle="#fff";c.beginPath();c.arc(ax,cy,14,0,Math.PI*2);c.fill();
+     c.fillStyle=colorFor(id);c.beginPath();c.arc(ax,cy,12.5,0,Math.PI*2);c.fill();
+     c.fillStyle="#fff";c.font=`700 10px ${BF}`;c.textAlign="center";c.fillText(initials(memberName(id)),ax,cy+3.5);c.textAlign="left";});
+    nx+=12+Math.min(ids.length,3)*16+10;
+    c.fillStyle=NAVY;c.font=`600 15px ${BF}`;c.fillText(fitText(c,ids.map(memberName).join(", "),x+CW-22-nx),nx,cy+5);
+   }
+   ry+=ROW;
+  });
+ });
+ if(!occ.length){c.fillStyle=MUTED;c.font=`500 18px ${BF}`;c.textAlign="center";c.fillText("Nenhum culto neste mês.",W/2,HEAD+40+CH/2);c.textAlign="left";}
+ // footer
+ const fy=H-FOOT;c.fillStyle="#fff";c.fillRect(0,fy,W,FOOT);
+ g=c.createLinearGradient(0,0,W,0);g.addColorStop(0,"#0b3fb4");g.addColorStop(1,"#29c8ff");c.fillStyle=g;c.fillRect(0,fy,W,4);
+ let fx=P;if(minLogo){const lh=96,lw=lh*minLogo.width/minLogo.height;c.drawImage(minLogo,P,fy+(FOOT-lh)/2+2,lw,lh);fx=P+lw+24;}
+ c.fillStyle=NAVY;c.font=`700 20px ${DF}`;c.fillText("Ministério de Mídia · IBNB",fx,fy+68);
+ c.fillStyle=MUTED;c.font=`500 14px ${BF}`;c.fillText("Confirme sua presença no app DOM Agenda",fx,fy+94);
+ const n=new Date();c.textAlign="right";c.fillStyle=MUTED;c.font=`500 13px ${BF}`;c.fillText(`Gerado em ${pad(n.getDate())}/${pad(n.getMonth()+1)}/${n.getFullYear()}`,W-P,fy+94);
+ c.fillStyle=ACC;c.font=`700 13px ${BF}`;spacing(c,"2px");c.fillText("DOM AGENDA",W-P,fy+68);spacing(c,"0px");c.textAlign="left";
+ // download
+ const blob=await new Promise(r=>cv.toBlob(r,"image/png"));if(!blob){toast("Não foi possível gerar a imagem.");return;}
+ const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=`escala-midia-${mk}.png`;
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);
+ toast("Imagem da escala baixada");
+}
+
 function vEscalas(){
  const mo=S.escMonth,mk=monthKey(mo);
  const e=visibleEscala(mk);const fns=cfg().functions;
@@ -327,7 +419,7 @@ function vEscalas(){
   const cnt={};Object.values(e.assignments||{}).forEach(a=>Object.values(a).forEach(ids=>(ids||[]).forEach(id=>cnt[id]=(cnt[id]||0)+1)));
   summary=`<div class="card"><div class="card-h"><h3>Distribuição no mês</h3></div><div class="list">${members.map(x=>`<div class="li"><span class="av" style="width:30px;height:30px;font-size:12px;background:${colorFor(x.id)}">${esc(initials(x.name))}</span><div class="txt"><b>${esc(x.name)}</b><small>${(x.functions||[]).map(fnName).map(esc).join(", ")||"Sem função"}</small></div><b style="font-variant-numeric:tabular-nums">${cnt[x.id]||0}</b></div>`).join("")||`<div class="empty">Sem membros.</div>`}</div></div>`;
  }
- const actions=S.isOwner?`<button class="btn" data-act="gen">${I.spark.replace("<svg",'<svg width="18" height="18"')} ${e?"Gerar de novo":"Gerar escala"}</button>${e?`<button class="btn ghost" data-act="pub">${e.published?"Despublicar":"Publicar"}</button>`:""}${e?`<button class="btn ghost" data-act="copy">Copiar texto</button>`:""}`:(e?`<button class="btn ghost" data-act="copy">Copiar texto</button>`:"");
+ const actions=S.isOwner?`<button class="btn" data-act="gen">${I.spark.replace("<svg",'<svg width="18" height="18"')} ${e?"Gerar de novo":"Gerar escala"}</button>${e?`<button class="btn ghost" data-act="pub">${e.published?"Despublicar":"Publicar"}</button>`:""}${e?`<button class="btn ghost" data-act="copy">Copiar texto</button><button class="btn ghost" data-act="png">${I.dl.replace("<svg",'<svg width="18" height="18"')} Baixar PNG</button>`:""}`:(e?`<button class="btn ghost" data-act="copy">Copiar texto</button><button class="btn ghost" data-act="png">${I.dl.replace("<svg",'<svg width="18" height="18"')} Baixar PNG</button>`:"");
  return statusBanner()+`<div class="${summary?"split":""}"><div class="card"><div class="card-h"><h3>${I.grid}<span>Escala de ${monthLabel(mo)}<small>Gerada automaticamente a partir das indisponibilidades</small></span></h3>
   <div class="row"><button class="iconbtn" data-act="emonth" data-d="-1" aria-label="Mês anterior">${I.left}</button><button class="iconbtn" data-act="emonth" data-d="1" aria-label="Próximo mês">${I.right}</button>${actions}</div></div>
   <div id="gen-confirm"></div>${body}</div>${summary}</div>`;
@@ -433,6 +525,7 @@ document.addEventListener("click",async ev=>{
  }
  if(a==="cancelGen"){document.getElementById("gen-confirm").innerHTML="";return;}
  if(a==="pub"){const mk=monthKey(S.escMonth);const e=S.escalas[mk];if(!e)return;await saveEscala(mk,{...e,published:!e.published});toast(e.published?"Escala voltou a rascunho":"Escala publicada para a equipe");return;}
+ if(a==="png"){if(b.disabled)return;b.disabled=true;try{await exportPng(S.escMonth);}catch(err){console.error(err);toast("Não foi possível gerar a imagem.");}finally{b.disabled=false;}return;}
  if(a==="copy"){
   const mk=monthKey(S.escMonth);const e=visibleEscala(mk);if(!e)return;
   const lines=["Escala Mídia · "+monthLabel(S.escMonth),""];
