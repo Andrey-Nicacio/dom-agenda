@@ -658,6 +658,16 @@ async function enterApp(session){
   const {error}=await S.sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});
   authMsg(error?authErr(error):"Enviamos um link para "+email+" criar uma nova senha.",!!error);
  });
+ $("auth-request-wrap").hidden=!CFG.ACCESS_EMAIL;
+ $("auth-request").addEventListener("click",()=>{
+  const name=$("auth-name").value.trim(),email=$("auth-email").value.trim();
+  const subject="Solicitação de acesso · DOM Agenda";
+  const body=["Olá! Gostaria de solicitar acesso ao DOM Agenda (Ministério de Mídia IBNB).","",
+   "Nome: "+(name||""),"E-mail: "+(email||""),"Função em que sirvo: ","",
+   "Link do portal: "+location.origin+location.pathname].join("\n");
+  location.href="mailto:"+encodeURIComponent(CFG.ACCESS_EMAIL)+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+  authMsg("Abrimos seu app de e-mail. Se nada abriu, escreva para "+CFG.ACCESS_EMAIL+".");
+ });
  $("auth-google").addEventListener("click",()=>S.sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+location.pathname}}));
  $("recover-form").addEventListener("submit",async ev=>{
   ev.preventDefault();const {error}=await S.sb.auth.updateUser({password:$("recover-pass").value});
