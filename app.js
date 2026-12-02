@@ -409,17 +409,17 @@ function vEscalas(){
   let conflicts=0,gaps=0;
   const rows=occ.map(o=>{
    const a=(e.assignments||{})[o.key]||{};
-   return `<tr><td><b>${pad(o.d.getDate())}/${pad(o.d.getMonth()+1)}</b> <small style="color:var(--muted)">${WDS[o.d.getDay()]}</small><br><span>${esc(o.name)}</span><br><small style="color:var(--muted)">${esc(o.time)}</small></td>`+
+   return `<tr><td class="esc-culto"><b>${pad(o.d.getDate())}/${pad(o.d.getMonth()+1)}</b> <small style="color:var(--muted)">${WDS[o.d.getDay()]}</small><br><span>${esc(o.name)}</span><br><small style="color:var(--muted)">${esc(o.time)}</small></td>`+
    fns.map(f=>{const ids=a[f.id]||[];const need=Math.max(1,Number(f.qty)||1);
     if(S.isOwner){
      let sel="";for(let i=0;i<need;i++){const cur=ids[i]||"";const bad=cur&&isUnavail(S.members[cur],o.date,o.svc);if(bad)conflicts++;if(!cur)gaps++;
       sel+=`<select id="sel-${esc(o.key)}-${esc(f.id)}-${i}" data-act="assign" data-o="${esc(o.key)}" data-f="${esc(f.id)}" data-i="${i}" aria-label="${esc(f.name)}" style="${bad?"border-color:var(--bad);color:var(--bad)":!cur?"border-color:var(--warn)":""}"><option value="">— vazio —</option>${members.filter(x=>(x.functions||[]).includes(f.id)||x.id===cur).map(x=>`<option value="${esc(x.id)}" ${x.id===cur?"selected":""}>${esc(x.name)}${isUnavail(x,o.date,o.svc)?" (indisp.)":""}</option>`).join("")}</select>`;}
-     return `<td><div class="who-cell">${sel}</div></td>`;
+     return `<td data-label="${esc(f.name)}"><div class="who-cell">${sel}</div></td>`;
     }
-    return `<td>${ids.length?ids.map(id=>`<div class="row" style="gap:6px"><span class="av" style="width:24px;height:24px;font-size:10px;background:${colorFor(id)}">${esc(initials(memberName(id)))}</span><span ${id===S.uid?'style="font-weight:700;color:var(--accent)"':""}>${esc(memberName(id))}</span></div>`).join(""):`<span class="badge t-warn">A definir</span>`}</td>`;
+    return `<td data-label="${esc(f.name)}">${ids.length?ids.map(id=>`<div class="row" style="gap:6px"><span class="av" style="width:24px;height:24px;font-size:10px;background:${colorFor(id)}">${esc(initials(memberName(id)))}</span><span ${id===S.uid?'style="font-weight:700;color:var(--accent)"':""}>${esc(memberName(id))}</span></div>`).join(""):`<span class="badge t-warn">A definir</span>`}</td>`;
    }).join("")+`</tr>`;}).join("");
   const status=S.isOwner?`<div class="row" style="margin-bottom:12px"><span class="badge ${e.published?"t-ok":"t-warn"}">${e.published?"Publicada para a equipe":"Rascunho — só coordenadores veem"}</span>${gaps?`<span class="badge t-warn">${gaps} vaga(s) sem pessoa</span>`:""}${conflicts?`<span class="badge t-bad">${conflicts} conflito(s) com indisponibilidade</span>`:""}</div>`:"";
-  body=status+`<div class="tbl-wrap"><table><thead><tr><th>Culto</th>${fns.map(f=>`<th>${esc(f.name)}</th>`).join("")}</tr></thead><tbody>${rows||`<tr><td colspan="${fns.length+1}" class="empty">Nenhum culto neste mês.</td></tr>`}</tbody></table></div>`;
+  body=status+`<div class="tbl-wrap"><table class="esc-tbl"><thead><tr><th>Culto</th>${fns.map(f=>`<th>${esc(f.name)}</th>`).join("")}</tr></thead><tbody>${rows||`<tr><td colspan="${fns.length+1}" class="empty">Nenhum culto neste mês.</td></tr>`}</tbody></table></div>`;
  }
  // summary per member for owner
  let summary="";
