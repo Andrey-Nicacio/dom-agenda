@@ -211,3 +211,22 @@ code{background:var(--surface-2);padding:1px 6px;border-radius:6px}
 
 .invite{display:grid;gap:8px;padding:14px;border:1px solid var(--line);border-radius:14px}
 .invite .btn{justify-self:start}
+
+/* Escala no celular: cada culto vira um cartão com as funções uma embaixo da outra */
+@media (max-width:700px){
+  .esc-tbl{min-width:0}
+  .esc-tbl thead{display:none}
+  .esc-tbl,.esc-tbl tbody,.esc-tbl tr,.esc-tbl td{display:block;width:100%}
+  .esc-tbl tr{border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin-bottom:12px;background:var(--surface)}
+  .esc-tbl td{border:0;padding:10px 0}
+  .esc-tbl td.esc-culto{border-bottom:1px solid var(--line);padding:12px 0}
+  .esc-tbl td.esc-culto br{display:none}
+  .esc-tbl td.esc-culto span{display:block;font-weight:600;font-size:15px;margin-top:2px}
+  .esc-tbl td[data-label]{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:10px}
+  .esc-tbl td[data-label]+td[data-label]{border-top:1px dashed var(--line)}
+  .esc-tbl td[data-label]::before{content:attr(data-label);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .esc-tbl td[data-label] .who-cell{display:grid;gap:6px}
+  .esc-tbl td[data-label] select{width:100%;min-width:0}
+  .esc-tbl td[data-label]>.row+.row{margin-top:6px}
+  .esc-tbl td.empty{text-align:center}
+}
