@@ -437,6 +437,7 @@ function vEquipe(){
    <div style="display:grid;gap:6px;font-weight:600;font-size:13px">Funções<div class="chips" id="mem-fns">${fns.map(f=>`<button type="button" class="chip" data-act="chipToggle" data-val="${esc(f.id)}" aria-pressed="${(edit.functions||[]).includes(f.id)}">${esc(f.name)}</button>`).join("")}</div></div>
    <button type="button" class="toggle" id="mem-active" data-act="activeToggle" aria-pressed="${edit.active===false}"><span><b>Pausado</b><br><small style="color:var(--muted)">Não entra nas próximas escalas</small></span><span class="sw2"></span></button>
    ${edit.user_id&&edit.user_id!==S.authId?`<button type="button" class="toggle coord" id="mem-coord" data-act="activeToggle" aria-pressed="${S.coords.has(edit.user_id)}"><span><b>Coordenador</b><br><small style="color:var(--muted)">Pode gerar escalas, editar a equipe e publicar comunicados</small></span><span class="sw2"></span></button>`:""}
+   ${!edit.user_id?`<div class="invite"><label class="f" for="mem-invite-email">Convidar para o portal<input id="mem-invite-email" type="email" autocomplete="off" placeholder="E-mail da pessoa"></label><button class="btn ghost" type="button" data-act="invite">Enviar convite por e-mail</button><small style="color:var(--muted)">Abre seu app de e-mail com o convite e o link do portal pronto para enviar.</small></div>`:""}
    <div class="row"><button class="btn" type="submit">Salvar</button><button class="btn ghost" type="button" data-act="editMember" data-id="">Cancelar</button>${edit.id&&edit.id!==S.uid?`<button class="btn danger" type="button" data-act="removeMember" data-id="${esc(edit.id)}">Remover</button>`:""}</div>
    ${!edit.id?`<small style="color:var(--muted)">Use para quem ainda não entrou no portal. Você poderá marcar as indisponibilidades dessa pessoa em Minha Agenda.</small>`:""}
   </form></div>`:"";
@@ -538,6 +539,18 @@ document.addEventListener("click",async ev=>{
  if(a==="editMember"){S.editMember=b.dataset.id||null;render();window.scrollTo(0,0);return;}
  if(a==="editSelf"){S.editSelf=!S.editSelf;render();return;}
  if(a==="agendaOf"){S.agendaFor=b.dataset.id;S.view="agenda";S.selDay=null;render();window.scrollTo(0,0);return;}
+ if(a==="invite"){
+  const inp=document.getElementById("mem-invite-email");const to=(inp&&inp.value||"").trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){toast("Digite um e-mail válido para enviar o convite.");inp&&inp.focus();return;}
+  const nm=((document.getElementById("mem-name")||{}).value||"").trim();const first=nm.split(" ")[0];
+  const link=location.origin+location.pathname;
+  const subject="Convite para o DOM Agenda · Ministério de Mídia IBNB";
+  const body=[`Olá${first?", "+first:""}!`,"","Você foi convidado(a) para acessar o DOM Agenda, o portal de escalas do Ministério de Mídia da IBNB.","",
+   "Acesse: "+link,"","1. Clique em \"Criar conta\" e use este e-mail.","2. Escolha as funções em que você serve.","3. Em \"Minha Agenda\", marque os dias em que não pode servir.","",
+   "Qualquer dúvida, é só responder este e-mail.",S.myName?"\n"+S.myName:""].join("\n");
+  location.href="mailto:"+encodeURIComponent(to)+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+  toast("Abrimos seu app de e-mail com o convite.");return;
+ }
  if(a==="removeMember"){
   if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="Confirmar remoção";return;}
   const id=b.dataset.id;delete S.members[id];S.editMember=null;render();try{await q(S.sb.from("members").delete().eq("id",id));}catch(e){}toast("Membro removido");return;
