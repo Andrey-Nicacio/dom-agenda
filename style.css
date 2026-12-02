@@ -230,3 +230,19 @@ code{background:var(--surface-2);padding:1px 6px;border-radius:6px}
   .esc-tbl td[data-label]>.row+.row{margin-top:6px}
   .esc-tbl td.empty{text-align:center}
 }
+
+/* Cores da escala: domingo azul, terça rosa, eventos amarelo */
+.esc-tbl tr.esc-dom{--tone:#1663f0;--tone-soft:#eaf1ff}
+.esc-tbl tr.esc-ter{--tone:#e0458f;--tone-soft:#fdeef5}
+.esc-tbl tr.esc-ev{--tone:#e0a100;--tone-soft:#fff7dc;--tone-text:#9a6b00}
+.esc-tbl tr[class^="esc-"] td.esc-culto{box-shadow:inset 4px 0 0 var(--tone);background:var(--tone-soft)}
+.esc-legend{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:12px;font-size:12px;color:var(--muted);font-weight:600}
+.esc-legend span{display:inline-flex;align-items:center;gap:6px}
+.esc-dot{width:10px;height:10px;flex:none;border-radius:50%;display:inline-block}
+.esc-dot.dom{background:#1663f0}.esc-dot.ter{background:#e0458f}.esc-dot.ev{background:#e0a100}
+@media (max-width:700px){
+  .esc-tbl tr[class^="esc-"]{background:var(--tone-soft);border-color:color-mix(in srgb,var(--tone) 35%,transparent);border-left:5px solid var(--tone)}
+  .esc-tbl tr[class^="esc-"] td.esc-culto{box-shadow:none;background:none;border-bottom-color:color-mix(in srgb,var(--tone) 25%,transparent)}
+  .esc-tbl tr[class^="esc-"] td.esc-culto b{color:var(--tone-text,var(--tone))}
+  .esc-tbl tr[class^="esc-"] td[data-label]+td[data-label]{border-top-color:color-mix(in srgb,var(--tone) 20%,transparent)}
+}

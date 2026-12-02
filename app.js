@@ -409,7 +409,8 @@ function vEscalas(){
   let conflicts=0,gaps=0;
   const rows=occ.map(o=>{
    const a=(e.assignments||{})[o.key]||{};
-   return `<tr><td class="esc-culto"><b>${pad(o.d.getDate())}/${pad(o.d.getMonth()+1)}</b> <small style="color:var(--muted)">${WDS[o.d.getDay()]}</small><br><span>${esc(o.name)}</span><br><small style="color:var(--muted)">${esc(o.time)}</small></td>`+
+   const tone=o.oneoff?"ev":o.d.getDay()===0?"dom":o.d.getDay()===2?"ter":"";
+   return `<tr class="${tone?"esc-"+tone:""}"><td class="esc-culto"><b>${pad(o.d.getDate())}/${pad(o.d.getMonth()+1)}</b> <small style="color:var(--muted)">${WDS[o.d.getDay()]}</small><br><span>${esc(o.name)}</span><br><small style="color:var(--muted)">${esc(o.time)}</small></td>`+
    fns.map(f=>{const ids=a[f.id]||[];const need=Math.max(1,Number(f.qty)||1);
     if(S.isOwner){
      let sel="";for(let i=0;i<need;i++){const cur=ids[i]||"";const bad=cur&&isUnavail(S.members[cur],o.date,o.svc);if(bad)conflicts++;if(!cur)gaps++;
@@ -419,7 +420,8 @@ function vEscalas(){
     return `<td data-label="${esc(f.name)}">${ids.length?ids.map(id=>`<div class="row" style="gap:6px"><span class="av" style="width:24px;height:24px;font-size:10px;background:${colorFor(id)}">${esc(initials(memberName(id)))}</span><span ${id===S.uid?'style="font-weight:700;color:var(--accent)"':""}>${esc(memberName(id))}</span></div>`).join(""):`<span class="badge t-warn">A definir</span>`}</td>`;
    }).join("")+`</tr>`;}).join("");
   const status=S.isOwner?`<div class="row" style="margin-bottom:12px"><span class="badge ${e.published?"t-ok":"t-warn"}">${e.published?"Publicada para a equipe":"Rascunho — só coordenadores veem"}</span>${gaps?`<span class="badge t-warn">${gaps} vaga(s) sem pessoa</span>`:""}${conflicts?`<span class="badge t-bad">${conflicts} conflito(s) com indisponibilidade</span>`:""}</div>`:"";
-  body=status+`<div class="tbl-wrap"><table class="esc-tbl"><thead><tr><th>Culto</th>${fns.map(f=>`<th>${esc(f.name)}</th>`).join("")}</tr></thead><tbody>${rows||`<tr><td colspan="${fns.length+1}" class="empty">Nenhum culto neste mês.</td></tr>`}</tbody></table></div>`;
+  const legend=`<div class="esc-legend"><span><i class="esc-dot dom"></i>Domingo</span><span><i class="esc-dot ter"></i>Terça</span><span><i class="esc-dot ev"></i>Eventos</span></div>`;
+  body=status+legend+`<div class="tbl-wrap"><table class="esc-tbl"><thead><tr><th>Culto</th>${fns.map(f=>`<th>${esc(f.name)}</th>`).join("")}</tr></thead><tbody>${rows||`<tr><td colspan="${fns.length+1}" class="empty">Nenhum culto neste mês.</td></tr>`}</tbody></table></div>`;
  }
  // summary per member for owner
  let summary="";
